@@ -3,20 +3,26 @@ import { checkMeasurement, RANGES } from '../utils/checkMeasurement';
 // One reusable field: label + input + error message
 function MeasurementField({ id, label, value, setValue, range }) {
   const [min, max] = range;
-  const error = checkMeasurement(value, min, max);
+  // Only show an error once the user has typed something
+  const error = value === '' ? '' : checkMeasurement(value, min, max);
 
   return (
-    <div className="field">
-      <label htmlFor={id}>{label} (in)</label>
-      <input
-        id={id}
-        type="number"
-        min={min}
-        max={max}
-        step="0.25"
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-      />
+    <div className={`field${error ? ' has-error' : ''}`}>
+      <label htmlFor={id}>{label}</label>
+      <div className="input-wrap">
+        <input
+          id={id}
+          type="number"
+          min={min}
+          max={max}
+          step="0.25"
+          placeholder={`${min}–${max}`}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          aria-invalid={Boolean(error)}
+        />
+        <span className="unit">in</span>
+      </div>
       {error && <p className="error">{error}</p>}
     </div>
   );
@@ -30,9 +36,19 @@ function MeasurementForm({
   neck, setNeck,
   shoulderToBust, setShoulderToBust,
 }) {
+  const values = [bust, waist, napeToWaist, acrossShoulders, neck, shoulderToBust];
+  const ranges = Object.values(RANGES);
+  const done = values.filter((v, i) => checkMeasurement(v, ...ranges[i]) === '').length;
+
   return (
-    <form onSubmit={(e) => e.preventDefault()}>
-      <h2>Client measurements</h2>
+    <form className="panel" onSubmit={(e) => e.preventDefault()}>
+      <div className="panel-header">
+        <span className="eyebrow">Step 1</span>
+        <h2>Client measurements</h2>
+        <p>All measurements in inches.</p>
+      </div>
+
+      <div className="fields">
 
       <MeasurementField id="bust" label="Bust"
         value={bust} setValue={setBust} range={RANGES.bust} />
@@ -51,6 +67,17 @@ function MeasurementForm({
 
       <MeasurementField id="shoulderToBust" label="Shoulder to bust"
         value={shoulderToBust} setValue={setShoulderToBust} range={RANGES.shoulderToBust} />
+      </div>
+
+      <div className="progress">
+        <div className="progress-label">
+          <span>Measurements complete</span>
+          <span>{done} / {values.length}</span>
+        </div>
+        <div className="progress-track">
+          <div className="progress-fill" style={{ width: `${(done / values.length) * 100}%` }} />
+        </div>
+      </div>
     </form>
   );
 }
